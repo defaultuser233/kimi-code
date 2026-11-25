@@ -223,7 +223,7 @@
     "packages/agent-core-v2/test/features/tower/store.test.ts": 3,
     "packages/agent-core-v2/test/features/tower/tools/towerTools.test.ts": 1,
     "packages/agent-core-v2/test/features/tower/towerService.test.ts": 2,
-    "packages/agent-core-v2/test/mcpCore/connection-manager.test.ts": 30,
+    "packages/agent-core-v2/test/mcpCore/connection-manager.test.ts": 29,
     "packages/agent-core-v2/test/mcpCore/fixtures/mock-stdio-server.mjs": 1,
     "packages/agent-core-v2/test/mcpCore/fixtures/slow-stdio-server.mjs": 1,
     "packages/agent-core-v2/test/mcpCore/fixtures/slow-tool-stdio-server.mjs": 1,
