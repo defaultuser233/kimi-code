@@ -46,10 +46,26 @@ function mouseTarget(component: Component, event: TuiMouseEvent): TuiMouseDispat
 }
 
 export abstract class DockSection extends VStack {
-  private readonly bodyScroll: ScrollView | undefined;
+  private currentLayout: DockLayout | undefined;
+  private bodyScroll: ScrollView | undefined;
 
-  constructor(readonly layout?: DockLayout) {
+  constructor(layout?: DockLayout) {
     super();
+    this.mountLayout(layout);
+  }
+
+  get layout(): DockLayout | undefined {
+    return this.currentLayout;
+  }
+
+  setLayout(layout?: DockLayout): void {
+    this.mountLayout(layout);
+    this.invalidate();
+  }
+
+  private mountLayout(layout?: DockLayout): void {
+    this.currentLayout = layout;
+    this.clear();
     const view = (part: DockPart): Component => {
       const component: Component = {
         render: (width) => this.renderPart(part, width),
@@ -63,6 +79,7 @@ export abstract class DockSection extends VStack {
       return component;
     };
     if (layout === undefined) {
+      this.bodyScroll = undefined;
       this.addChild(view('head'));
       this.addChild(view('body'));
       this.addChild(view('foot'));
