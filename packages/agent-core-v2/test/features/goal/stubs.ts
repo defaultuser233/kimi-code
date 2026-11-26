@@ -6,6 +6,7 @@ export function stubAgentSwarm(): IAgentSwarmService {
   return {
     _serviceBrand: undefined,
     isActive: false,
+    isToolEnabled: false,
     enter: () => undefined,
     exit: () => undefined,
   };

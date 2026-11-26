@@ -23,6 +23,7 @@ import {
   type AgentSwarmToolInput,
 } from './agent-swarm';
 import AGENT_SWARM_DESCRIPTION from './agent-swarm.md?raw';
+import AGENT_SWARM_ENV_ENABLED_DESCRIPTION from './agent-swarm-env-enabled.md?raw';
 
 const DEFAULT_SUBAGENT_TYPE = 'coder';
 
@@ -82,11 +83,14 @@ export class AgentSwarmTool implements IAgentSwarmTool {
   }
 
   get description(): string {
+    if (!this.swarmMode.isActive && this.swarmMode.isToolEnabled) {
+      return AGENT_SWARM_ENV_ENABLED_DESCRIPTION;
+    }
     return AGENT_SWARM_DESCRIPTION;
   }
 
   resolveExecution(args: AgentSwarmToolInput): ToolExecution {
-    if (!this.swarmMode.isActive) return SWARM_MODE_OFF_RESULT;
+    if (!this.swarmMode.isToolEnabled) return SWARM_MODE_OFF_RESULT;
     const agentCount = (args.items?.length ?? 0) + Object.keys(args.resume_agent_ids ?? {}).length;
     return {
       accesses: ToolAccesses.all(),
@@ -105,7 +109,7 @@ export class AgentSwarmTool implements IAgentSwarmTool {
     args: AgentSwarmToolInput,
     context: ExecutableToolContext,
   ): Promise<ExecutableToolResult> {
-    if (!this.swarmMode.isActive) return SWARM_MODE_OFF_RESULT;
+    if (!this.swarmMode.isToolEnabled) return SWARM_MODE_OFF_RESULT;
     try {
       const result = await this.runSwarm(args, context.signal, context.toolCallId);
       return {

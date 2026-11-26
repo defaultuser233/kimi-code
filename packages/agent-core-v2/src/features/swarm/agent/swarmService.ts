@@ -1,8 +1,9 @@
 import { Service } from '#/_base/di/service';
-import { IAgentReminderService } from '#/features/reminder/reminderService';
+import { parseBooleanEnv } from '#/_base/utils/env';
 import { TurnEnded } from '#/agent/loop/turnOps';
 import { IAgentToolApprovalService } from '#/agent/toolApproval/toolApproval';
 import { IAgentLoopService } from '#/agent/loop/loop';
+import { IBootstrapService } from '#/app/bootstrap/bootstrap';
 import { IEventBus } from '#/app/event/eventBus';
 import type { SwarmModeTransitionEvent } from '#/app/telemetry/events';
 import { ITelemetryService } from '#/app/telemetry/telemetry';
@@ -11,35 +12,24 @@ import { IAgentStateService } from '#/agent/state/agentState';
 import { Error2, ErrorCodes } from '#/errors';
 import { IEventDispatcher } from '#/state/eventDispatcher';
 
-import { SwarmInjection } from './injection/swarmInjection';
-import { IAgentSwarmService, type SwarmModeTrigger } from './swarm';
-import { SwarmModeEnter, SwarmModeExit, swarmKey, swarmReminderDeliveredKey } from '../swarmOps';
+import { IAgentSwarmService, SWARM_TOOL_ENV, type SwarmModeTrigger } from './swarm';
+import { SwarmModeEnter, SwarmModeExit, swarmKey } from '../swarmOps';
 
 export class AgentSwarmService extends Service implements IAgentSwarmService {
   declare readonly _serviceBrand: undefined;
 
   constructor(
     @IEventDispatcher private readonly dispatcher: IEventDispatcher,
-    @IAgentReminderService reminder: IAgentReminderService,
     @IEventBus eventBus: IEventBus,
     @IAgentToolApprovalService private readonly toolApproval: IAgentToolApprovalService,
     @IAgentLoopService loop: IAgentLoopService,
     @IAgentScopeContext private readonly agentCtx: IAgentScopeContext,
     @IAgentStateService private readonly agentState: IAgentStateService,
     @ITelemetryService private readonly telemetry: ITelemetryService,
+    @IBootstrapService private readonly bootstrap: IBootstrapService,
   ) {
     super();
     this.agentState.contributeState(swarmKey);
-    this.agentState.contributeState(swarmReminderDeliveredKey);
-    this._register(
-      new SwarmInjection(
-        {
-          getTrigger: () => this.agentState.get(swarmKey),
-          isReminderDelivered: () => this.agentState.get(swarmReminderDeliveredKey),
-        },
-        reminder,
-      ),
-    );
     this._register(
       eventBus.subscribe(TurnEnded, () => {
         if (this.shouldAutoExit) {
@@ -48,7 +38,7 @@ export class AgentSwarmService extends Service implements IAgentSwarmService {
       }),
     );
     this._register(loop.registerToolBatchStarting((event) => {
-      if (!this.isActive) return undefined;
+      if (!this.isToolEnabled) return undefined;
       const agentSwarmCount = event.toolCalls.filter(
         (toolCall) => toolCall.name === 'AgentSwarm',
       ).length;
@@ -88,6 +78,10 @@ export class AgentSwarmService extends Service implements IAgentSwarmService {
 
   get isActive(): boolean {
     return this.agentState.get(swarmKey) !== null;
+  }
+
+  get isToolEnabled(): boolean {
+    return this.isActive || parseBooleanEnv(this.bootstrap.getEnv(SWARM_TOOL_ENV)) === true;
   }
 
   private get shouldAutoExit(): boolean {
